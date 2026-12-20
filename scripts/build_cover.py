@@ -140,25 +140,25 @@ def wind_halo(cx: float, cy: float, radius: float, mobile: bool = False) -> str:
                f'from="0" to="360" dur="{k.num(dur_a)}s" repeatCount="indefinite"/>')
     d = broken_ring(radius, 208, seed=501 if not mobile else 511, wobble=wob, step_deg=3.2)
     out.append(f'<g transform="rotate(-166)"><path d="{d}" fill="none" stroke="{k.BLUE_T}" '
-               f'stroke-width="{k.num(2.1 if mobile else 2.3)}" stroke-linecap="round" opacity="0.30"/></g>')
+               f'stroke-width="{k.num(1.9 if mobile else 2.0)}" stroke-linecap="round" opacity="0.32"/></g>')
     orbit_sparks = (
-        (-136, -2.0, 8.0 if mobile else 9.0, k.GREEN_T),
-        (-54, -1.0, 6.5 if mobile else 7.0, k.AMBER_T),
-        (18, 1.0, 7.5 if mobile else 8.0, k.BLUE_T),
+        (-136, -2.0, 7.2 if mobile else 7.8, k.GREEN_T),
+        (-54, -1.0, 6.0 if mobile else 6.6, k.AMBER_T),
+        (18, 1.0, 6.8 if mobile else 7.2, k.BLUE_T),
     )
     for ang, dr, size, color in orbit_sparks:
         a = math.radians(ang)
         rr = radius + dr
-        out.append(k.sparkle(rr * math.cos(a), rr * math.sin(a), size, color, 2.1))
+        out.append(k.sparkle(rr * math.cos(a), rr * math.sin(a), size, color, 2.0))
     out.append("</g>")
 
     # 内层：杏色虚线弧，反向慢慢绕，填一点暖色又不抢戏
     out.append(f'<g><animateTransform attributeName="transform" attributeType="XML" type="rotate" '
                f'from="360" to="0" dur="{k.num(dur_b)}s" repeatCount="indefinite"/>')
-    d2 = broken_ring(radius - (12 if mobile else 13), 138, seed=601 if not mobile else 611, wobble=wob * 0.9, step_deg=3.2)
+    d2 = broken_ring(radius - (10 if mobile else 11), 138, seed=601 if not mobile else 611, wobble=wob * 0.9, step_deg=3.2)
     out.append(f'<g transform="rotate(18)"><path d="{d2}" fill="none" stroke="{k.AMBER_T}" '
-               f'stroke-width="{k.num(1.9 if mobile else 2.1)}" stroke-linecap="round" opacity="0.46" '
-               f'stroke-dasharray="2.6 9"/></g>')
+               f'stroke-width="{k.num(1.75 if mobile else 1.85)}" stroke-linecap="round" opacity="0.46" '
+               f'stroke-dasharray="2.4 8"/></g>')
     out.append("</g>")
 
     out.append("</g>")
@@ -175,7 +175,7 @@ def dowel(x1: float, y1: float, x2: float, y2: float, mobile: bool = False) -> s
 
 def pinwheel(cx: float, cy: float, radius: float, hub_r: float, dur: float,
              seed: int = 401, mobile: bool = False) -> str:
-    """纸风车：四片粉彩纸翼绕中心缓慢转动，中心是一枚写着“译”的奶油色圆章。"""
+    """纸风车：四片粉彩纸翼绕中心缓慢转动，中心只留一枚小小的奶油色钉扣。"""
     s = radius / 200.0
     f = lambda v: k.num(v * s)
     base = (f"M {f(-3)} 0 L {f(196)} {f(-34)} "
@@ -184,10 +184,10 @@ def pinwheel(cx: float, cy: float, radius: float, hub_r: float, dur: float,
     shade = (f"M {f(196)} {f(-34)} C {f(206)} {f(36)} {f(158)} {f(130)} {f(86)} {f(174)} "
              f"C {f(130)} {f(118)} {f(168)} {f(58)} {f(196)} {f(-34)} Z")
     crease = f"M {f(196)} {f(-34)} Q {f(104)} {f(16)} {f(0)} {f(4)}"
-    line_w = 2.4 if mobile else 2.7
+    line_w = 1.85 if mobile else 2.05
     out: list[str] = [f'<g transform="translate({k.num(cx)} {k.num(cy)})">']
 
-    # 转动的只有四片纸翼，中心“译”字圆章保持正立
+    # 转动的只有四片纸翼，中心的小钉扣保持正立
     out.append(f'<g><animateTransform attributeName="transform" attributeType="XML" type="rotate" '
                f'from="0" to="360" dur="{k.num(dur)}s" repeatCount="indefinite"/>')
     for i, (fill, sh, accent) in enumerate(BLADE_SETS):
@@ -199,13 +199,14 @@ def pinwheel(cx: float, cy: float, radius: float, hub_r: float, dur: float,
         out.append("</g>")
     out.append("</g>")
 
-    # 中心圆章：奶油纸底 + 墨线边 + 一圈淡淡的杏色虚线，印一个墨色“译”
-    hub_edge = 2.5 if mobile else 2.8
-    out.append(f'<path d="{k.rough_circle(0, 0, hub_r, amp=0.9, n=34, seed=seed + 3)}" fill="#FFFDF6" '
+    # 中心钉扣：小奶油圆钮 + 杏色圆钉头，不印任何文字
+    hub_edge = 1.95 if mobile else 2.1
+    out.append(f'<path d="{k.rough_circle(0, 0, hub_r, amp=0.5, n=24, seed=seed + 3)}" fill="#FFFDF6" '
                f'stroke="{k.INK}" stroke-width="{k.num(hub_edge)}" stroke-linejoin="round"/>')
-    out.append(f'<circle r="{k.num(hub_r - (4.6 if mobile else 5.4))}" fill="none" stroke="{k.AMBER_T}" '
-               f'stroke-width="{k.num(1.25 if mobile else 1.4)}" stroke-dasharray="2 4.2" opacity="0.85"/>')
-    out.append(k.text(0, hub_r * 0.45, "译", hub_r * 1.12, k.INK, "medium", anchor="middle"))
+    out.append(f'<circle r="{k.num(hub_r * 0.44)}" fill="{k.AMBER}" stroke="{k.INK}" '
+               f'stroke-width="{k.num(1.1 if mobile else 1.2)}"/>')
+    out.append(f'<circle cx="{k.num(-hub_r * 0.15)}" cy="{k.num(-hub_r * 0.16)}" r="{k.num(hub_r * 0.12)}" '
+               f'fill="#FFFDF6" opacity="0.9"/>')
     out.append("</g>")
     return "".join(out)
 
@@ -216,7 +217,7 @@ def render_desktop() -> str:
     rx = 26
     title = "lanlanLZ · GitHub 个人主页封面"
     desc = ("纸墨手绘风封面：米色纸上写着 lanlanLZ 和三枚标签——Steam 汉化、小工具、Agent 技能，"
-            "下面是一句“一边拆，一边记。”；右边一只小雪人举着粉彩纸风车，纸风车缓缓转动，"
+            "下面是一句“一边拆，一边记。”；右边一只大雪人举着粉彩纸风车，纸风车缓缓转动，"
             "外圈的风线和星芒慢慢绕行。")
     out: list[str] = []
     out.append(k.open_svg(W, H, title, desc))
@@ -225,17 +226,17 @@ def render_desktop() -> str:
 
     out.append('<g clip-path="url(#paperClip)">')
     # 淡淡的纸张底晕，仍是纸墨手账里的粉彩
-    out.append(k.wash(1118, 254, 272, 198, k.BLUE, 0.11, seed=22))
-    out.append(k.wash(1292, 438, 136, 46, k.GREEN, 0.10, seed=24))
-    out.append(k.wash(880, 474, 160, 42, k.AMBER, 0.11, seed=23))
+    out.append(k.wash(1100, 256, 250, 186, k.BLUE, 0.12, seed=22))
+    out.append(k.wash(1308, 446, 112, 38, k.GREEN, 0.11, seed=24))
+    out.append(k.wash(892, 478, 158, 34, k.AMBER, 0.12, seed=23))
 
     # 右侧场景：雪人举着纸风车
-    HX, HY = 1128, 250
-    SNX, SNY, SNS = 884, 410, 0.86
-    out.append(wind_halo(HX, HY, 228))
-    hand_x, hand_y = SNX + 50 * SNS, SNY + 13 * SNS
+    HX, HY = 1170, 232
+    SNX, SNY, SNS = 900, 384, 1.36
+    out.append(wind_halo(HX, HY, 164))
+    hand_x, hand_y = SNX + 53 * SNS, SNY + 13 * SNS
     out.append(dowel(hand_x, hand_y, HX, HY))
-    out.append(pinwheel(HX, HY, radius=186, hub_r=36, dur=24, seed=401))
+    out.append(pinwheel(HX, HY, radius=136, hub_r=11, dur=24, seed=401))
     out.append(snowman(SNX, SNY, SNS))
 
     # 顶部小签
@@ -273,15 +274,15 @@ def render_desktop() -> str:
 
     # 四周几粒轻轻飘动的雪花与星芒，像冬日里随手点上去的
     flakes = (
-        (788, 116, 8.0, k.GREEN_T, 0.58, 2.2, 4.5, 5.6, 0.4, 61),
+        (792, 108, 8.0, k.GREEN_T, 0.58, 2.2, 4.5, 5.6, 0.4, 61),
         (1348, 76, 8.5, k.BLUE_T, 0.55, -2.0, 4.0, 6.4, 1.3, 62),
-        (1338, 436, 7.0, k.AMBER_T, 0.62, 2.4, -4.0, 5.8, 0.9, 63),
-        (800, 322, 6.5, k.BLUE_T, 0.55, -2.0, 3.5, 5.0, 2.1, 64),
+        (1322, 452, 7.0, k.AMBER_T, 0.62, 2.4, -4.0, 5.8, 0.9, 63),
+        (778, 318, 6.5, k.BLUE_T, 0.55, -2.0, 3.5, 5.0, 2.1, 64),
     )
     for (fx, fy, fr, fc, fo, dx, dy, fdur, fbegin, fseed) in flakes:
         out.append(drift(snowflake(fx, fy, fr, fc, width=1.9, opacity=fo, seed=fseed), dx, dy, fdur, fbegin))
-    out.append(drift(k.sparkle(1368, 300, 7.5, k.PINK_T, 2.1), 2.0, -4.0, 6.0, 1.6))
-    out.append(drift(k.sparkle(878, 208, 8.5, k.BLUE_T, 2.2), -2.2, 3.2, 5.4, 0.6))
+    out.append(drift(k.sparkle(1362, 318, 7.5, k.PINK_T, 2.1), 2.0, -4.0, 6.0, 1.6))
+    out.append(drift(k.sparkle(884, 186, 8.5, k.BLUE_T, 2.2), -2.2, 3.2, 5.4, 0.6))
     out.append("</g>")
 
     # 重新描一遍纸边，让场景自然收进圆角纸页
@@ -298,7 +299,7 @@ def render_mobile() -> str:
     rx = 22
     title = "lanlanLZ · GitHub 个人主页封面 · 手机版"
     desc = ("纸墨手绘风手机封面：上方是 lanlanLZ 的名字和三枚标签——Steam 汉化、小工具、Agent 技能，"
-            "下面是一句“一边拆，一边记。”；下半部一只小雪人举着粉彩纸风车，纸风车缓缓转动，"
+            "下面是一句“一边拆，一边记。”；下半部一只大雪人举着粉彩纸风车，纸风车缓缓转动，"
             "外圈的风线和星芒慢慢绕行。")
     out: list[str] = []
     out.append(k.open_svg(W, H, title, desc))
@@ -307,17 +308,17 @@ def render_mobile() -> str:
 
     out.append('<g clip-path="url(#paperClip)">')
     out.append(k.wash(600, 58, 128, 50, k.BLUE, 0.10, seed=22))
-    out.append(k.wash(420, 552, 236, 198, k.BLUE, 0.12, seed=23))
-    out.append(k.wash(76, 738, 128, 46, k.GREEN, 0.10, seed=24))
-    out.append(k.wash(630, 726, 112, 48, k.AMBER, 0.12, seed=25))
+    out.append(k.wash(446, 548, 208, 178, k.BLUE, 0.12, seed=23))
+    out.append(k.wash(72, 740, 128, 42, k.GREEN, 0.11, seed=24))
+    out.append(k.wash(622, 730, 108, 42, k.AMBER, 0.12, seed=25))
 
-    # 下半部：雪人举着纸风车，风车填满页脚
-    HX, HY = 422, 552
-    SNX, SNY, SNS = 194, 648, 0.92
-    out.append(wind_halo(HX, HY, 200, mobile=True))
-    hand_x, hand_y = SNX + 50 * SNS, SNY + 13 * SNS
+    # 下半部：一只大雪人举着纸风车，风车轻轻转动
+    HX, HY = 432, 540
+    SNX, SNY, SNS = 196, 650, 1.28
+    out.append(wind_halo(HX, HY, 148, mobile=True))
+    hand_x, hand_y = SNX + 53 * SNS, SNY + 13 * SNS
     out.append(dowel(hand_x, hand_y, HX, HY, mobile=True))
-    out.append(pinwheel(HX, HY, radius=166, hub_r=30, dur=18, seed=411, mobile=True))
+    out.append(pinwheel(HX, HY, radius=120, hub_r=10, dur=18, seed=411, mobile=True))
     out.append(snowman(SNX, SNY, SNS))
 
     out.append(k.pill(34, 28, "GITHUB · 个人主页", 14, k.CARD, k.INK, 1.6, 12, 28, k.SUB, dot=k.AMBER_T)[0])
