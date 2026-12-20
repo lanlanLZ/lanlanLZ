@@ -2,7 +2,7 @@
   <source media="(prefers-reduced-motion: reduce) and (max-width: 600px)" srcset="assets/cover-mobile.png">
   <source media="(prefers-reduced-motion: reduce)" srcset="assets/cover.png">
   <source media="(max-width: 600px)" srcset="assets/cover-mobile.svg">
-  <img src="assets/cover.svg" width="100%" alt="lanlanLZ：Steam 汉化、小工具与 Agent 技能">
+  <img src="assets/cover.svg" width="100%" alt="lanlanLZ 的纸墨手绘封面：Steam 汉化、小工具、Agent 技能；雪人举着会转的粉彩纸风车">
 </picture>
 
 <picture>
