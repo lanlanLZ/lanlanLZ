@@ -187,7 +187,7 @@ def contours_to_path(contours, scale=1.0, ox=0.0, oy=0.0, upem=1000, box=None):
             a, b = c[0], c[1]
             start = ((a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0)
             ctrl = None
-            seq = [c[0], c[1]] + c[2:]
+            seq = c[1:] + [c[0]]
         else:
             start = (c[idx][0], c[idx][1])
             ctrl = None

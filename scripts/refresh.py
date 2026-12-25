@@ -16,9 +16,7 @@ from __future__ import annotations
 
 import json
 import os
-import ssl
 import sys
-import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -30,7 +28,7 @@ ASSETS = ROOT / "assets"
 LOGIN = os.environ.get("PROFILE_LOGIN", "lanlanLZ")
 
 # 放在主页上的三个公开项目：标题和介绍是人工写的，星标数每次刷新时取真实值。
-# 如果以后新增了仓库，记得在 REPOS 里补一条；总数和星标会自动算进去。
+# 当前版式桌面端一行三张卡、手机端固定 1380 高，最多放三个；超过三只需要同步调整布局。
 REPOS = [
     {
         "name": "steam-patch-badge",
@@ -70,8 +68,6 @@ query($login: String!) {
       }
       totalCommitContributions
       totalIssueContributions
-      totalPullRequestContributions
-      totalPullRequestReviewContributions
       totalRepositoryContributions
     }
   }
@@ -80,18 +76,9 @@ query($login: String!) {
 
 
 def _urlopen(req: urllib.request.Request, timeout: int = 30) -> bytes:
-    """默认校验证书；只有本机证书链异常时才退回不校验（仅本机调试会用到）。"""
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return resp.read()
-    except urllib.error.URLError as exc:
-        reason = getattr(exc, "reason", None)
-        if isinstance(reason, ssl.SSLCertVerificationError) or "CERTIFICATE_VERIFY_FAILED" in str(exc):
-            ctx = ssl._create_unverified_context()
-            print("note: 本地证书链校验失败，仅本次读取改用宽松 SSL", file=sys.stderr)
-            with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
-                return resp.read()
-        raise
+    """始终校验证书；证书链异常时直接失败，不绕过 TLS 校验。"""
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read()
 
 
 def _get_json(url: str, token: str | None = None, data: dict | None = None) -> object:
@@ -139,6 +126,8 @@ def fmt_date(iso: str, sep: str = ".") -> str:
 
 
 def build_view_model(data: dict) -> dict:
+    if len(REPOS) > 3:
+        raise ValueError("REPOS 最多放三个仓库，新增项目需要同步调整桌面端与手机端布局。")
     user = data["user"]
     repos = data["repos"]
     cc = user["contributionsCollection"]
@@ -220,6 +209,8 @@ def _heatmap(weeks: list[list[dict]], grid_x: float, grid_y: float, cell: float,
     out = []
     for ci, week in enumerate(weeks):
         for di, day in enumerate(week):
+            if not isinstance(day, dict) or not day.get("date"):
+                continue
             count = int((day or {}).get("contributionCount") or 0)
             level = heat_level(count)
             x = grid_x + ci * step_x
@@ -253,7 +244,7 @@ def render_desktop(v: dict) -> str:
     out: list[str] = []
     title = f"{v['login']} 的 GitHub 手账"
     desc = (f"{v['login']} 的 GitHub 公开数据手账：{v['projects']} 个公开项目，{v['stars']} 颗 Star，"
-            f"今年 {v['contrib_total']} 次贡献，{v['active_days']} 天有记录。")
+            f"近一年 {v['contrib_total']} 次贡献，{v['active_days']} 天有记录。")
     out.append(k.open_svg(W, H, title, desc))
     out.append(k.paper_base(W, H, seed=7, rx=24))
     out.append(k.wash(1040, 74, 220, 96, k.BLUE, 0.13, seed=21))
@@ -271,7 +262,7 @@ def render_desktop(v: dict) -> str:
     kpis = [
         ("公开项目", v["projects"], "个", k.BLUE_T, k.BLUE),
         ("收获 Star", v["stars"], "颗", k.AMBER_T, k.AMBER),
-        ("今年贡献", v["contrib_total"], "次", k.GREEN_T, k.GREEN),
+        ("近一年贡献", v["contrib_total"], "次", k.GREEN_T, k.GREEN),
         ("活跃天数", v["active_days"], "天", k.INK, k.LAV),
     ]
     for i, (label, value, unit, num_color, dot_color) in enumerate(kpis):
@@ -311,9 +302,10 @@ def render_desktop(v: dict) -> str:
         out.append(k.text(bar_x + bar_w, row_top + 14, str(val), 17, k.INK, "bold", anchor="end"))
         out.append(k.card(bar_x, row_top + 22, bar_w, 9, fill=k.TRACK, r=4.5, seed=300 + i, sw=1.0,
                           stroke=k.RULE, amp=0.35))
-        fw = max(6.0, bar_w * val / max_val)
-        out.append(k.card(bar_x, row_top + 22, fw, 9, fill=base, r=4.5, seed=320 + i, sw=1.2,
-                          stroke=dark, amp=0.35))
+        if val > 0:
+            fw = max(9.0, bar_w * val / max_val)
+            out.append(k.card(bar_x, row_top + 22, fw, 9, fill=base, r=4.5, seed=320 + i, sw=1.2,
+                              stroke=dark, amp=0.35))
 
     # 仓库卡片
     out.append(k.text(46, 552, "公开仓库", 26, k.INK, "bold"))
@@ -336,12 +328,12 @@ def render_desktop(v: dict) -> str:
 
 
 def render_mobile(v: dict) -> str:
-    k.reset()
+    k.reset(clear_missing=False)
     W, H = 680, 1380
     out: list[str] = []
     title = f"{v['login']} 的 GitHub 手账 · 手机版"
     desc = (f"{v['login']} 的 GitHub 公开数据手账：{v['projects']} 个公开项目，{v['stars']} 颗 Star，"
-            f"今年 {v['contrib_total']} 次贡献，{v['active_days']} 天有记录。")
+            f"近一年 {v['contrib_total']} 次贡献，{v['active_days']} 天有记录。")
     out.append(k.open_svg(W, H, title, desc))
     out.append(k.paper_base(W, H, seed=9, rx=22))
     out.append(k.wash(590, 60, 160, 80, k.BLUE, 0.13, seed=21))
@@ -357,7 +349,7 @@ def render_mobile(v: dict) -> str:
     kpis = [
         ("公开项目", v["projects"], "个", k.BLUE_T, k.BLUE),
         ("收获 Star", v["stars"], "颗", k.AMBER_T, k.AMBER),
-        ("今年贡献", v["contrib_total"], "次", k.GREEN_T, k.GREEN),
+        ("近一年贡献", v["contrib_total"], "次", k.GREEN_T, k.GREEN),
         ("活跃天数", v["active_days"], "天", k.INK, k.LAV),
     ]
     for i, (label, value, unit, num_color, dot_color) in enumerate(kpis):
@@ -399,9 +391,10 @@ def render_mobile(v: dict) -> str:
         out.append(k.text(bar_x + bar_w, row_top + 16, str(val), 19, k.INK, "bold", anchor="end"))
         out.append(k.card(bar_x, row_top + 24, bar_w, 10, fill=k.TRACK, r=5, seed=300 + i, sw=1.0,
                           stroke=k.RULE, amp=0.35))
-        fw = max(7.0, bar_w * val / max_val)
-        out.append(k.card(bar_x, row_top + 24, fw, 10, fill=base, r=5, seed=320 + i, sw=1.2,
-                          stroke=dark, amp=0.35))
+        if val > 0:
+            fw = max(10.0, bar_w * val / max_val)
+            out.append(k.card(bar_x, row_top + 24, fw, 10, fill=base, r=5, seed=320 + i, sw=1.2,
+                              stroke=dark, amp=0.35))
 
     # 仓库卡片（纵向）
     out.append(k.text(34, 914, "公开仓库", 26, k.INK, "bold"))

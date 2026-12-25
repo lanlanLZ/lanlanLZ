@@ -1,7 +1,7 @@
-霞鹜文楷 / LXGW WenKai
-上游: https://github.com/lxgw/LxgwWenKai （v1.530 直链 LXGWWenKai-Regular.ttf）
-本目录文件: LXGWWenKai-Regular.ttf (25,928,940 B)
-许可: SIL Open Font License 1.1（见 OFL.txt，含保留字体名 '霞鹜' 等）
-覆盖: 对 KOPP1 2174 字表缺 0 字
-风格: 楷/手写。古风、书信、日记、温情叙事
-归档: 2026-11-20
+霞鹜文楷 / LXGW WenKai（Regular）
+上游: https://github.com/lxgw/LxgwWenKai
+本目录文件: 仅保存许可与来源说明；完整字体文件不随仓库分发
+许可: SIL Open Font License 1.1（见同目录 LXGW-WenKai-OFL.txt，含保留字体名 '霞鹜' 等）
+用途: scripts/wenkai_glyphs.py 保存 SVG 实际用到的字形轮廓子集
+生成: python scripts/build_glyphs.py --font <LXGWWenKai-Regular.ttf 路径>（或设置 WENKAI_FONT）
+记录日期: 2026-12-25

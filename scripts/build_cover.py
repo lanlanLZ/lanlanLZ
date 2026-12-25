@@ -294,7 +294,7 @@ def render_desktop() -> str:
 
 
 def render_mobile() -> str:
-    k.reset()
+    k.reset(clear_missing=False)
     W, H = 680, 790
     rx = 22
     title = "lanlanLZ · GitHub 个人主页封面 · 手机版"

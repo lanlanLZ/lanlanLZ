@@ -47,9 +47,10 @@ USED: set[str] = set()
 MISSING: set[str] = set()
 
 
-def reset() -> None:
+def reset(clear_missing: bool = True) -> None:
     USED.clear()
-    MISSING.clear()
+    if clear_missing:
+        MISSING.clear()
 
 
 def esc(value: object) -> str:
@@ -67,6 +68,7 @@ def text(x: float, y: float, s: object, size: float = 16, color: str = INK,
     s = str(s)
     if not s:
         return ""
+    orig_x = x
     if anchor in ("middle", "end"):
         w = text_w(s, size)
         x = x - w / 2 if anchor == "middle" else x - w
@@ -74,17 +76,11 @@ def text(x: float, y: float, s: object, size: float = 16, color: str = INK,
         k = size / 1000.0
         strokes = {"regular": 0, "medium": 9, "bold": 20, "heavy": 30}
         stroke = strokes.get(weight, 0)
-        group_attr = f' opacity="{num(opacity)}"' if opacity < 1 else ""
         if rotate is not None:
-            group_attr += f' transform="translate({num(x)} {num(y)}) rotate({num(rotate)})"'
-            x0, y0 = 0.0, 0.0
+            transform = f"translate({num(x)} {num(y)}) rotate({num(rotate)})"
         else:
-            x0, y0 = x, y
-        head = (f'<g transform="translate({num(x0)} {num(y0)}) scale({k:.5f})" fill="{color}"'
-                if rotate is None else
-                f'<g transform="translate({num(x0)} {num(y0)}) scale({k:.5f})" fill="{color}"')
-        if group_attr and rotate is not None:
-            head = f'<g transform="translate({num(x)} {num(y)}) rotate({num(rotate)}) scale({k:.5f})" fill="{color}"'
+            transform = f"translate({num(x)} {num(y)})"
+        head = f'<g transform="{transform} scale({k:.5f})" fill="{color}"'
         if stroke:
             head += f' stroke="{color}" stroke-width="{stroke}" stroke-linejoin="round"'
         if opacity < 1:
@@ -104,7 +100,7 @@ def text(x: float, y: float, s: object, size: float = 16, color: str = INK,
         if ch not in GLYPHS:
             MISSING.add(ch)
     # 缺字时退回本机字体；跨平台时可能出现少量字体差异
-    attrs = [f'x="{num(x)}"', f'y="{num(y)}"', f'fill="{color}"', f'font-size="{num(size)}"',
+    attrs = [f'x="{num(orig_x)}"', f'y="{num(y)}"', f'fill="{color}"', f'font-size="{num(size)}"',
              f'font-family="{FONT_FALLBACK}"', f'text-anchor="{anchor}"']
     if weight in ("bold", "heavy"):
         attrs.append('font-weight="700"')
@@ -113,7 +109,7 @@ def text(x: float, y: float, s: object, size: float = 16, color: str = INK,
     if opacity < 1:
         attrs.append(f'opacity="{num(opacity)}"')
     if rotate is not None:
-        attrs.append(f'transform="rotate({num(rotate)} {num(x)} {num(y)})"')
+        attrs.append(f'transform="rotate({num(rotate)} {num(orig_x)} {num(y)})"')
     return f'<text {" ".join(attrs)}>{xml_escape(s)}</text>'
 
 
@@ -142,6 +138,7 @@ def glyph_defs() -> str:
 def rough_rect(x: float, y: float, w: float, h: float, r: float = 10, amp: float = 1.2,
                seed: int = 1) -> str:
     """带确定性抖动的圆角矩形路径，模仿手绘墨线。"""
+    r = max(0.0, min(r, w / 2, h / 2))
     rnd = random.Random(seed)
     pts: list[tuple[float, float]] = []
 

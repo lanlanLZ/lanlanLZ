@@ -3,26 +3,82 @@
 """从霞鹜文楷里抽取本仓库 SVG 用到的字形，生成 scripts/wenkai_glyphs.py。
 
 只在修改了面板文字、需要补字形时运行：
-    python scripts/build_glyphs.py
+    python scripts/build_glyphs.py --font <LXGWWenKai-Regular.ttf 路径>
+    WENKAI_FONT=<ttf 路径> python scripts/build_glyphs.py
 
 字体来源：LXGW WenKai Regular（SIL Open Font License 1.1）。仓库只保存
 抽出来的矢量轮廓子集，不随仓库分发字体文件。
 """
 from __future__ import annotations
 
+import argparse
 import ast
+import os
 import string
-import sys
 from pathlib import Path
 
 import glyph_extract as ge
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
-FONT = Path(r"D:\DeepSeekWork\游戏汉化\02_工具与依赖\字体\04_楷体\LXGWWenKai-Regular.ttf")
 OUT = SCRIPTS / "wenkai_glyphs.py"
 
 EXTRA = "·—…‘’“”《》【】（）：；，。！？、↑↓→←—–"
+
+
+def resolve_font(cli_font: str | None = None) -> Path:
+    raw = cli_font or os.environ.get("WENKAI_FONT") or ""
+    if not raw.strip():
+        raise SystemExit("缺少字体路径：请传入 --font <LXGWWenKai-Regular.ttf> 或设置 WENKAI_FONT 环境变量。")
+    path = Path(raw).expanduser()
+    if not path.is_file():
+        raise SystemExit(f"字体文件不存在：{path}")
+    return path
+
+
+class _UsedStrings(ast.NodeVisitor):
+    """只收集会用于 SVG 文本的字符串，跳过 docstring、日志和异常文案。"""
+
+    def __init__(self) -> None:
+        self.chars: set[str] = set()
+
+    @staticmethod
+    def _is_docstring(stmt: ast.stmt) -> bool:
+        return (isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Constant)
+                and isinstance(stmt.value.value, str))
+
+    def _visit_body(self, body: list[ast.stmt]) -> None:
+        for i, stmt in enumerate(body):
+            if i == 0 and self._is_docstring(stmt):
+                continue
+            self.visit(stmt)
+
+    def visit_Module(self, node: ast.Module) -> None:
+        self._visit_body(node.body)
+
+    def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
+        self._visit_body(node.body)
+
+    def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
+        self._visit_body(node.body)
+
+    def visit_ClassDef(self, node: ast.ClassDef) -> None:
+        self._visit_body(node.body)
+
+    def visit_Call(self, node: ast.Call) -> None:
+        func = node.func
+        if isinstance(func, ast.Name) and func.id in {"print", "open", "SystemExit"}:
+            return
+        if isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name) and func.value.id in {"sys", "os", "logging", "warnings"}:
+            return
+        self.generic_visit(node)
+
+    def visit_Raise(self, node: ast.Raise) -> None:
+        return
+
+    def visit_Constant(self, node: ast.Constant) -> None:
+        if isinstance(node.value, str):
+            self.chars.update(c for c in node.value if c >= " " and c != "\x7f")
 
 
 def used_chars() -> set[str]:
@@ -31,9 +87,9 @@ def used_chars() -> set[str]:
         if path.name in ("wenkai_glyphs.py", "build_glyphs.py"):
             continue
         tree = ast.parse(path.read_text(encoding="utf-8"))
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Constant) and isinstance(node.value, str):
-                chars.update(node.value)
+        visitor = _UsedStrings()
+        visitor.visit(tree)
+        chars.update(visitor.chars)
     return {c for c in chars if c >= " " and c != "\x7f"}
 
 
@@ -45,8 +101,12 @@ def advance_width(font: ge.Font, gid: int) -> float:
     return ge.u16(font.b, hmtx + glyph * 4)
 
 
-def main() -> int:
-    font = ge.Font(str(FONT))
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="从霞鹜文楷抽取 SVG 用到的字形。")
+    parser.add_argument("--font", help="LXGW WenKai Regular TTF 路径；不传时读取 WENKAI_FONT 环境变量")
+    args = parser.parse_args(argv)
+    font_path = resolve_font(args.font)
+    font = ge.Font(str(font_path))
     scale = 1000.0 / font.upem
     chars = used_chars()
     glyphs: dict[str, tuple[str, float]] = {}
